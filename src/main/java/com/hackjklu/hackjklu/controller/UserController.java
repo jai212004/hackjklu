@@ -1,11 +1,11 @@
-package com.hackjklu.hackjklu.Controller;
+package com.hackjklu.hackjklu.controller;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.hackjklu.hackjklu.entity.UserCred;
-import com.hackjklu.hackjklu.entity.resetPassword;
-import com.hackjklu.hackjklu.service.service;
+import com.hackjklu.hackjklu.entity.PasswordResetOtp;
+import com.hackjklu.hackjklu.service.UserService;
 import jakarta.mail.MessagingException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,18 +29,18 @@ import java.util.Scanner;
 
 @RestController
 @RequestMapping("/user")
-public class controller {
+public class UserController {
     private static final String SERPAPI_KEY = "YOUR_SERPAPI_KEY"; // 🔹 Replace with your actual API key
 
-    private final service serv;
+    private final UserService userService;
 
     @Autowired
-    public controller(service serv) {
-        this.serv = serv;
+    public UserController(UserService userService) {
+        this.userService = userService;
     }
 
     @GetMapping("/hello")
-    public String returnhello(){
+    public String hello(){
         return "hello";
     }
 
@@ -48,15 +48,15 @@ public class controller {
     @PostMapping("/addUser")
     public Boolean addUser(@RequestParam String username, @RequestParam String email, @RequestParam String DOB, @RequestParam String phone, @RequestParam String password) {
         UserCred user = new UserCred(username, email, DOB, password , phone);
-        return serv.addUser(user);
+        return userService.addUser(user);
     }
 
     @PostMapping("/validate")
     public void verifyUser(@RequestParam String username , @RequestParam String password , HttpServletResponse response){
-        Boolean validation = serv.authenticate(username , password);
+        Boolean validation = userService.authenticate(username , password);
         if (validation){
-            serv.generateJwt(username , password);
-            serv.addToCookie(username , password , response);
+            userService.generateJwt(username , password);
+            userService.addToCookie(username , password , response);
             try {
                 response.sendRedirect("/uploadresume.html");
             } catch (IOException e) {
@@ -96,10 +96,10 @@ public class controller {
         }
 
         // 🔹 Extract text from resume
-        String resumeText = serv.tikainUse(multipart);
+        String resumeText = userService.extractText(multipart);
 
         // 🔹 Generate job search query from Gemini API
-        String jobQuery = serv.getPrompted(promptMessage + " " + resumeText);
+        String jobQuery = userService.askGemini(promptMessage + " " + resumeText);
 
         // 🔹 Fetch job results
         System.out.println(jobQuery);
@@ -192,17 +192,17 @@ public class controller {
 
     @GetMapping("/checkMail/{email}")
     public Boolean checkEmail(@PathVariable String email){
-       return serv.checkEmail(email);
+       return userService.checkEmail(email);
     }
 
     @PostMapping("/sendMail")
-    public void sendEmail(@RequestBody resetPassword resetPasswosrd ) throws MessagingException {
-        serv.sendHtmlEmail(resetPasswosrd.getEmailid() , resetPasswosrd.getOtp());
+    public void sendEmail(@RequestBody PasswordResetOtp otpRequest ) throws MessagingException {
+        userService.sendHtmlEmail(otpRequest.getEmailid() , otpRequest.getOtp());
     }
 
     @PostMapping("/checkOtp")
     public void checkOtp(@RequestParam String email , Integer otp , HttpServletResponse response) throws IOException {
-        if (serv.otpValidate(email , otp)){
+        if (userService.otpValidate(email , otp)){
             response.sendRedirect("/updatePass.html");
         }else {
             response.sendRedirect("/verifyOtp.html");
@@ -211,12 +211,12 @@ public class controller {
 
     @GetMapping("getUserByEmail/{email}")
     public ResponseEntity<?> getUser(@PathVariable String email){
-       return serv.findUserByEmail(email);
+       return userService.findUserByEmail(email);
     }
 
     @PostMapping("/updatePass")
     public void updatePass(@RequestParam String email , @RequestParam String newpass , HttpServletResponse response) throws IOException {
-        if(serv.updatePassword(email , newpass)){
+        if(userService.updatePassword(email , newpass)){
             response.sendRedirect("/login.html");
         }
     }
@@ -225,8 +225,8 @@ public class controller {
     public void verifyMail(@RequestParam String email, HttpServletResponse response) throws IOException, MessagingException {
         if (checkEmail(email)) {
             // Generate OTP and send email
-            Integer otp = serv.generateRandomFiveDigitNumber();
-            serv.sendHtmlEmail(email, otp);
+            Integer otp = userService.generateRandomFiveDigitNumber();
+            userService.sendHtmlEmail(email, otp);
 
             // Store the OTP in a session or database for later verification
             // session.setAttribute("otp", otp);  // Example for storing in session

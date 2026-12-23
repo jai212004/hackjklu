@@ -3,11 +3,11 @@ package com.hackjklu.hackjklu.entity;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document("emailotp")
-public class resetPassword {
+public class PasswordResetOtp {
     public String emailid;
     public int otp;
 
-    public resetPassword(String emailid, int otp) {
+    public PasswordResetOtp(String emailid, int otp) {
         this.emailid = emailid;
         this.otp = otp;
     }

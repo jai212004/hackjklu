@@ -1,9 +1,9 @@
 package com.hackjklu.hackjklu.service;
 
 import com.hackjklu.hackjklu.entity.UserCred;
-import com.hackjklu.hackjklu.entity.resetPassword;
-import com.hackjklu.hackjklu.repository.repository;
-import com.hackjklu.hackjklu.repository.repository2;
+import com.hackjklu.hackjklu.entity.PasswordResetOtp;
+import com.hackjklu.hackjklu.repository.UserRepository;
+import com.hackjklu.hackjklu.repository.PasswordResetOtpRepository;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import jakarta.mail.MessagingException;
@@ -31,27 +31,27 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 @Service
-public class service {
-    public repository repo;
+public class UserService {
+    public UserRepository userRepository;
     private final ChatClient client;
-    public repository2 repo2;
+    public PasswordResetOtpRepository otpRepository;
     @Autowired
     private JavaMailSender mailSender;
 
-    public service(ChatClient.Builder builder){
+    public UserService(ChatClient.Builder builder){
         this.client = builder.build();
     }
 
     @Autowired
-    public service(repository repo, ChatClient.Builder client , repository2 repo2) {
-        this.repo = repo;
-        this.repo2 = repo2;
+    public UserService(UserRepository userRepository, ChatClient.Builder client , PasswordResetOtpRepository otpRepository) {
+        this.userRepository = userRepository;
+        this.otpRepository = otpRepository;
         this.client = client.build();
     }
 
     public Boolean findByEmail(String email){
         boolean res = false;
-        List<UserCred> ls = repo.findAll();
+        List<UserCred> ls = userRepository.findAll();
         for (UserCred users : ls){
             if (users.getEmail().equalsIgnoreCase(email)){
                 res = true;
@@ -62,7 +62,7 @@ public class service {
 
     public Boolean findByPhone(String phone){
         boolean res = false;
-        List<UserCred> ls = repo.findAll();
+        List<UserCred> ls = userRepository.findAll();
         for (UserCred users : ls){
             if (users.getPhoneNumber().equalsIgnoreCase(phone)){
                 res = true;
@@ -73,7 +73,7 @@ public class service {
 
     public Boolean authenticate(String username , String password){
         Boolean res = false;
-        List<UserCred> useridpass = repo.findAll();
+        List<UserCred> useridpass = userRepository.findAll();
         for (UserCred user : useridpass){
             if (user.getUsername().equalsIgnoreCase(username)){
                 System.out.println(user.getUsername() + " " + username + " " + user.getPassword() + " " + password);
@@ -123,7 +123,7 @@ public class service {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("not added");
     }
 
-    public String getPrompted(String message){
+    public String askGemini(String message){
         return client.prompt(message)
                 .call()
                 .content();
@@ -134,12 +134,12 @@ public class service {
         String email = user.getEmail();
         if (email != null && !findByEmail(email) && !findByPhone(user.phoneNumber)){
             res = true;
-            repo.save(user);
+            userRepository.save(user);
         }
         return res;
     }
 
-    public String tikainUse(MultipartFile multipart) throws TikaException, IOException {
+    public String extractText(MultipartFile multipart) throws TikaException, IOException {
         Tika tika = new Tika();
         InputStream inputStream = multipart.getInputStream();
         String out = tika.parseToString(inputStream);
@@ -148,7 +148,7 @@ public class service {
 
     public Boolean checkEmail(String email){
         Boolean bool = false;
-        List<UserCred> users = repo.findAll();
+        List<UserCred> users = userRepository.findAll();
         for (UserCred user : users){
             if (user.getEmail().equalsIgnoreCase(email)){
                 bool = true;
@@ -167,16 +167,16 @@ public class service {
         helper.setFrom("jaianmol84@gmail.com");
 
         mailSender.send(message);
-        resetPassword res = new resetPassword(to , subject);
-        repo2.save(res);
+        PasswordResetOtp res = new PasswordResetOtp(to , subject);
+        otpRepository.save(res);
     }
 
     public Boolean otpValidate(String emailId , int otp){
         Boolean bool = false;
-        List<resetPassword> ls = repo2.findAll();
-        for (resetPassword resetPassword : ls){
-            if (resetPassword.getEmailid().equalsIgnoreCase(emailId)){
-                if (resetPassword.getOtp() == otp){
+        List<PasswordResetOtp> ls = otpRepository.findAll();
+        for (PasswordResetOtp otpRecord : ls){
+            if (otpRecord.getEmailid().equalsIgnoreCase(emailId)){
+                if (otpRecord.getOtp() == otp){
                     bool = true;
                 }
             }
@@ -185,7 +185,7 @@ public class service {
     }
 
     public ResponseEntity<?> findUserByEmail(String email) {
-        List<UserCred> users = repo.findAll(); // Fetch all users from the database
+        List<UserCred> users = userRepository.findAll(); // Fetch all users from the database
         for (UserCred user : users) {
             if (user.getEmail().equalsIgnoreCase(email)) {
                 return ResponseEntity.ok(user); // Return the found user
@@ -199,7 +199,7 @@ public class service {
         if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
             UserCred userCred = response.getBody();
             userCred.setPassword(pass);
-            repo.save(userCred); // Persist the updated password in the database
+            userRepository.save(userCred); // Persist the updated password in the database
             return true;
         }
 
