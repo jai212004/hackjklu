@@ -54,39 +54,17 @@ public class UserService {
         this.client = client.build();
     }
 
-    public Boolean findByEmail(String email){
-        boolean res = false;
-        List<UserCred> ls = userRepository.findAll();
-        for (UserCred users : ls){
-            if (users.getEmail().equalsIgnoreCase(email)){
-                res = true;
-            }
-        }
-        return res;
+    public boolean emailExists(String email){
+        return userRepository.existsByEmailIgnoreCase(email);
     }
 
-    public Boolean findByPhone(String phone){
-        boolean res = false;
-        List<UserCred> ls = userRepository.findAll();
-        for (UserCred users : ls){
-            if (users.getPhoneNumber().equalsIgnoreCase(phone)){
-                res = true;
-            }
-        }
-        return res;
+    public boolean phoneExists(String phone){
+        return userRepository.existsByPhoneNumberIgnoreCase(phone);
     }
 
     public Boolean authenticate(String username , String password){
-        Boolean res = false;
-        List<UserCred> useridpass = userRepository.findAll();
-        for (UserCred user : useridpass){
-            if (user.getUsername().equalsIgnoreCase(username)){
-                if (user.getPassword().equals(password)){
-                    res=true;
-                }
-            }
-        }
-        return res;
+        return userRepository.findByUsernameIgnoreCase(username).stream()
+                .anyMatch(user -> user.getPassword().equals(password));
     }
 
     public ResponseEntity<String> generateJwt(String username , String password){
@@ -134,7 +112,7 @@ public class UserService {
     public Boolean addUser(UserCred user){
         boolean res = false;
         String email = user.getEmail();
-        if (email != null && !findByEmail(email) && !findByPhone(user.phoneNumber)){
+        if (email != null && !emailExists(email) && !phoneExists(user.getPhoneNumber())){
             res = true;
             userRepository.save(user);
         }
@@ -149,14 +127,7 @@ public class UserService {
     }
 
     public Boolean checkEmail(String email){
-        Boolean bool = false;
-        List<UserCred> users = userRepository.findAll();
-        for (UserCred user : users){
-            if (user.getEmail().equalsIgnoreCase(email)){
-                bool = true;
-            }
-        }
-        return bool;
+        return emailExists(email);
     }
 
 
@@ -174,38 +145,25 @@ public class UserService {
     }
 
     public Boolean otpValidate(String emailId , int otp){
-        Boolean bool = false;
-        List<PasswordResetOtp> ls = otpRepository.findAll();
-        for (PasswordResetOtp otpRecord : ls){
-            if (otpRecord.getEmailid().equalsIgnoreCase(emailId)){
-                if (otpRecord.getOtp() == otp){
-                    bool = true;
-                }
-            }
-        }
-        return bool;
+        return otpRepository.findByEmailidIgnoreCase(emailId).stream()
+                .anyMatch(otpRecord -> otpRecord.getOtp() == otp);
     }
 
     public ResponseEntity<?> findUserByEmail(String email) {
-        List<UserCred> users = userRepository.findAll(); // Fetch all users from the database
-        for (UserCred user : users) {
-            if (user.getEmail().equalsIgnoreCase(email)) {
-                return ResponseEntity.ok(user); // Return the found user
-            }
-        }
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found"); // If no match is found
+        return userRepository.findFirstByEmailIgnoreCase(email)
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found"));
     }
 
     public Boolean updatePassword(String email, String pass) {
-        ResponseEntity<UserCred> response = (ResponseEntity<UserCred>) findUserByEmail(email);
-        if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
-            UserCred userCred = response.getBody();
-            userCred.setPassword(pass);
-            userRepository.save(userCred); // Persist the updated password in the database
-            return true;
+        Optional<UserCred> found = userRepository.findFirstByEmailIgnoreCase(email);
+        if (found.isEmpty()) {
+            return false;
         }
-
-        return false;
+        UserCred userCred = found.get();
+        userCred.setPassword(pass);
+        userRepository.save(userCred);
+        return true;
     }
 
     public int generateRandomFiveDigitNumber() {
