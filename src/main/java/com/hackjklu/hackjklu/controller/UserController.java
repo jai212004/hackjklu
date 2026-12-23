@@ -5,9 +5,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.hackjklu.hackjklu.entity.UserCred;
 import com.hackjklu.hackjklu.entity.PasswordResetOtp;
+import com.hackjklu.hackjklu.service.JwtService;
 import com.hackjklu.hackjklu.service.UserService;
 import jakarta.mail.MessagingException;
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -36,11 +36,14 @@ public class UserController {
     private static final Logger log = LoggerFactory.getLogger(UserController.class);
 
     private final UserService userService;
+    private final JwtService jwtService;
     private final String serpApiKey;
 
     @Autowired
-    public UserController(UserService userService, @Value("${serpapi.api-key}") String serpApiKey) {
+    public UserController(UserService userService, JwtService jwtService,
+                          @Value("${serpapi.api-key}") String serpApiKey) {
         this.userService = userService;
+        this.jwtService = jwtService;
         this.serpApiKey = serpApiKey;
     }
 
@@ -60,8 +63,9 @@ public class UserController {
     public void verifyUser(@RequestParam String username , @RequestParam String password , HttpServletResponse response){
         Boolean validation = userService.authenticate(username , password);
         if (validation){
-            userService.generateJwt(username , password);
-            userService.addToCookie(username , password , response);
+            // One token per login, put in an HttpOnly cookie that JwtAuthFilter checks later.
+            String token = jwtService.generateToken(username);
+            response.addCookie(jwtService.createLoginCookie(token));
             try {
                 response.sendRedirect("/uploadresume.html");
             } catch (IOException e) {
@@ -77,13 +81,8 @@ public class UserController {
             session.invalidate(); // Invalidate session
         }
 
-        // Remove authentication-related cookies
-        Cookie cookie = new Cookie("AUTH_COOKIE", null);
-        cookie.setHttpOnly(true);
-        cookie.setSecure(true); // Enable this for HTTPS
-        cookie.setPath("/");
-        cookie.setMaxAge(0); // Delete immediately
-        response.addCookie(cookie);
+        // Delete the login cookie (it used to clear "AUTH_COOKIE", which was never set)
+        response.addCookie(jwtService.createLogoutCookie());
         try {
             response.sendRedirect("/login.html"); // Redirect to login page
         } catch (IOException e) {

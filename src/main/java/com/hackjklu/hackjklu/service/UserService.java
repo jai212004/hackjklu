@@ -4,11 +4,8 @@ import com.hackjklu.hackjklu.entity.UserCred;
 import com.hackjklu.hackjklu.entity.PasswordResetOtp;
 import com.hackjklu.hackjklu.repository.UserRepository;
 import com.hackjklu.hackjklu.repository.PasswordResetOtpRepository;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
-import jakarta.servlet.http.HttpServletResponse;
 import org.apache.james.mime4j.dom.Multipart;
 import org.apache.tika.Tika;
 import org.apache.tika.exception.TikaException;
@@ -23,7 +20,6 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
-import jakarta.servlet.http.Cookie;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -39,8 +35,6 @@ public class UserService {
     public PasswordResetOtpRepository otpRepository;
     @Autowired
     private JavaMailSender mailSender;
-    @Value("${jwt.secret}")
-    private String jwtSecret;
     @Value("${spring.mail.username}")
     private String mailFrom;
 
@@ -67,42 +61,6 @@ public class UserService {
         return userRepository.findByUsernameIgnoreCase(username).stream()
                 // matches() hashes the typed password with the stored salt and compares the hashes
                 .anyMatch(user -> passwordEncoder.matches(password, user.getPassword()));
-    }
-
-    public ResponseEntity<String> generateJwt(String username , String password){
-        String typeoftoken = "jwt";
-        String algorithm = "hs256";
-        HashMap<String , Object> header = new HashMap<>();
-        HashMap<String , Object> claims = new HashMap<>();
-        header.put("type" , typeoftoken);
-        header.put("algo" , algorithm);
-        claims.put("name" , username);
-        if (authenticate(username , password)){
-            String jwt = Jwts.builder()
-                    .setHeader(header)
-                    .setClaims(claims)
-                    .setIssuedAt(new Date())
-                    .setExpiration(new Date(System.currentTimeMillis() + 60000))
-                    .signWith(SignatureAlgorithm.HS256 , jwtSecret)
-                    .compact();
-            return ResponseEntity.ok(jwt);
-        }
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("bad attempt");
-    }
-
-
-    public ResponseEntity<String> addToCookie(String username , String password , HttpServletResponse response){
-        ResponseEntity<String> jwt = generateJwt(username , password);
-        String jwtstrinig = jwt.getBody();
-        if (generateJwt(username , password)!=null){
-            Cookie cookie = new Cookie("jwt" , jwtstrinig);
-            cookie.setHttpOnly(true);
-            cookie.setMaxAge(60);
-            cookie.setSecure(true);
-            response.addCookie(cookie);
-            return ResponseEntity.ok("done");
-        }
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("not added");
     }
 
     public String askGemini(String message){
