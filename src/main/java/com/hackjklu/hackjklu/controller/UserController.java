@@ -11,6 +11,8 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
@@ -31,6 +33,8 @@ import java.util.Scanner;
 @RestController
 @RequestMapping("/user")
 public class UserController {
+    private static final Logger log = LoggerFactory.getLogger(UserController.class);
+
     private final UserService userService;
     private final String serpApiKey;
 
@@ -61,7 +65,7 @@ public class UserController {
             try {
                 response.sendRedirect("/uploadresume.html");
             } catch (IOException e) {
-                e.printStackTrace();
+                log.error("Request failed", e);
             }
         }
     }
@@ -83,7 +87,7 @@ public class UserController {
         try {
             response.sendRedirect("/login.html"); // Redirect to login page
         } catch (IOException e) {
-            e.printStackTrace();
+            log.error("Request failed", e);
         }
     }
 
@@ -92,7 +96,7 @@ public class UserController {
         String promptMessage = "By referring to this resume, generate a search query for SerpAPI Google Jobs. Provide only the query value, nothing else. Include the region and years of experience. single profession only with multiple it gets confused" ;
 
         if (!multipart.getContentType().equalsIgnoreCase("application/pdf")) {
-            System.out.println("Invalid file type: " + multipart.getContentType());
+            log.warn("Rejected resume upload with content type {}", multipart.getContentType());
             return;
         }
 
@@ -103,7 +107,7 @@ public class UserController {
         String jobQuery = userService.askGemini(promptMessage + " " + resumeText);
 
         // 🔹 Fetch job results
-        System.out.println(jobQuery);
+        log.info("Job search query from Gemini: {}", jobQuery);
         getJobResults(jobQuery , response);
     }
 
@@ -185,7 +189,7 @@ public class UserController {
             out.close();
 
         } catch (IOException e) {
-            e.printStackTrace();
+            log.error("Request failed", e);
         }
     }
 

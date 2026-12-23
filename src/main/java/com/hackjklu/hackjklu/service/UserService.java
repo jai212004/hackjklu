@@ -81,7 +81,6 @@ public class UserService {
         List<UserCred> useridpass = userRepository.findAll();
         for (UserCred user : useridpass){
             if (user.getUsername().equalsIgnoreCase(username)){
-                System.out.println(user.getUsername() + " " + username + " " + user.getPassword() + " " + password);
                 if (user.getPassword().equals(password)){
                     res=true;
                 }
@@ -121,7 +120,6 @@ public class UserService {
             cookie.setMaxAge(60);
             cookie.setSecure(true);
             response.addCookie(cookie);
-            System.out.println(cookie);
             return ResponseEntity.ok("done");
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("not added");
