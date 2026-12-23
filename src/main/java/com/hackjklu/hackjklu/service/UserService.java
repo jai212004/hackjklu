@@ -20,6 +20,7 @@ import org.springframework.boot.web.servlet.server.Session;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import jakarta.servlet.http.Cookie;
@@ -43,15 +44,15 @@ public class UserService {
     @Value("${spring.mail.username}")
     private String mailFrom;
 
-    public UserService(ChatClient.Builder builder){
-        this.client = builder.build();
-    }
+    private final PasswordEncoder passwordEncoder;
 
     @Autowired
-    public UserService(UserRepository userRepository, ChatClient.Builder client , PasswordResetOtpRepository otpRepository) {
+    public UserService(UserRepository userRepository, ChatClient.Builder client , PasswordResetOtpRepository otpRepository,
+                       PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.otpRepository = otpRepository;
         this.client = client.build();
+        this.passwordEncoder = passwordEncoder;
     }
 
     public boolean emailExists(String email){
@@ -64,7 +65,8 @@ public class UserService {
 
     public Boolean authenticate(String username , String password){
         return userRepository.findByUsernameIgnoreCase(username).stream()
-                .anyMatch(user -> user.getPassword().equals(password));
+                // matches() hashes the typed password with the stored salt and compares the hashes
+                .anyMatch(user -> passwordEncoder.matches(password, user.getPassword()));
     }
 
     public ResponseEntity<String> generateJwt(String username , String password){
@@ -114,6 +116,7 @@ public class UserService {
         String email = user.getEmail();
         if (email != null && !emailExists(email) && !phoneExists(user.getPhoneNumber())){
             res = true;
+            user.setPassword(passwordEncoder.encode(user.getPassword()));
             userRepository.save(user);
         }
         return res;
@@ -161,7 +164,7 @@ public class UserService {
             return false;
         }
         UserCred userCred = found.get();
-        userCred.setPassword(pass);
+        userCred.setPassword(passwordEncoder.encode(pass));
         userRepository.save(userCred);
         return true;
     }
