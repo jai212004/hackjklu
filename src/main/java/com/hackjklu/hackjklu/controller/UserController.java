@@ -1,10 +1,7 @@
 package com.hackjklu.hackjklu.controller;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import com.hackjklu.hackjklu.entity.UserCred;
 import com.hackjklu.hackjklu.entity.PasswordResetOtp;
+import com.hackjklu.hackjklu.entity.UserCred;
 import com.hackjklu.hackjklu.service.JwtService;
 import com.hackjklu.hackjklu.service.UserService;
 import jakarta.mail.MessagingException;
@@ -13,22 +10,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
-import org.apache.tika.exception.TikaException;
 
 import java.io.IOException;
-import java.io.PrintWriter;
-import java.io.Writer;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.security.Principal;
-import java.util.Scanner;
 
 @RestController
 @RequestMapping("/user")
@@ -38,7 +23,6 @@ public class UserController {
     private final UserService userService;
     private final JwtService jwtService;
 
-    @Autowired
     public UserController(UserService userService, JwtService jwtService) {
         this.userService = userService;
         this.jwtService = jwtService;
@@ -48,7 +32,6 @@ public class UserController {
     public String hello(){
         return "hello";
     }
-
 
     @PostMapping("/addUser")
     public Boolean addUser(@RequestParam String username, @RequestParam String email, @RequestParam String DOB, @RequestParam String phone, @RequestParam String password) {
@@ -125,8 +108,7 @@ public class UserController {
             Integer otp = userService.generateRandomFiveDigitNumber();
             userService.sendHtmlEmail(email, otp);
 
-            // Store the OTP in a session or database for later verification
-            // session.setAttribute("otp", otp);  // Example for storing in session
+            // sendHtmlEmail() also saves the OTP in MongoDB for /checkOtp
 
             // Redirect to the next step (probably OTP input form)
             response.sendRedirect("/verifyOtp.html");  // Update URL as necessary
@@ -136,9 +118,4 @@ public class UserController {
             response.getWriter().write("Email not valid");
         }
     }
-
-
-
-//    @PostMapping("updatePass")
-//    public void checkPassword(@RequestParam String Otp , @RequestParam String)
 }

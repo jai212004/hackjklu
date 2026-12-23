@@ -1,52 +1,49 @@
 package com.hackjklu.hackjklu.service;
 
-import com.hackjklu.hackjklu.entity.UserCred;
 import com.hackjklu.hackjklu.entity.PasswordResetOtp;
-import com.hackjklu.hackjklu.repository.UserRepository;
+import com.hackjklu.hackjklu.entity.UserCred;
 import com.hackjklu.hackjklu.repository.PasswordResetOtpRepository;
+import com.hackjklu.hackjklu.repository.UserRepository;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
-import org.apache.james.mime4j.dom.Multipart;
 import org.apache.tika.Tika;
 import org.apache.tika.exception.TikaException;
-import org.bouncycastle.math.ec.rfc8032.Ed25519;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.web.servlet.server.Session;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.security.SecureRandom;
+import java.util.Optional;
 
 @Service
 public class UserService {
-    public UserRepository userRepository;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final UserRepository userRepository;
+    private final PasswordResetOtpRepository otpRepository;
     private final ChatClient client;
-    public PasswordResetOtpRepository otpRepository;
-    @Autowired
-    private JavaMailSender mailSender;
-    @Value("${spring.mail.username}")
-    private String mailFrom;
-
+    private final JavaMailSender mailSender;
     private final PasswordEncoder passwordEncoder;
+    private final String mailFrom;
 
-    @Autowired
-    public UserService(UserRepository userRepository, ChatClient.Builder client , PasswordResetOtpRepository otpRepository,
-                       PasswordEncoder passwordEncoder) {
+    // One constructor, so Spring injects everything through it (no @Autowired fields needed).
+    public UserService(UserRepository userRepository, PasswordResetOtpRepository otpRepository,
+                       ChatClient.Builder chatClientBuilder, JavaMailSender mailSender,
+                       PasswordEncoder passwordEncoder, @Value("${spring.mail.username}") String mailFrom) {
         this.userRepository = userRepository;
         this.otpRepository = otpRepository;
-        this.client = client.build();
+        this.client = chatClientBuilder.build();
+        this.mailSender = mailSender;
         this.passwordEncoder = passwordEncoder;
+        this.mailFrom = mailFrom;
     }
 
     public boolean emailExists(String email){
@@ -81,10 +78,9 @@ public class UserService {
     }
 
     public String extractText(MultipartFile multipart) throws TikaException, IOException {
-        Tika tika = new Tika();
-        InputStream inputStream = multipart.getInputStream();
-        String out = tika.parseToString(inputStream);
-        return out;
+        try (InputStream inputStream = multipart.getInputStream()) {
+            return new Tika().parseToString(inputStream);
+        }
     }
 
     public Boolean checkEmail(String email){
@@ -92,16 +88,16 @@ public class UserService {
     }
 
 
-    public void sendHtmlEmail(String to, Integer subject) throws MessagingException {
+    public void sendHtmlEmail(String to, Integer otp) throws MessagingException {
         MimeMessage message = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
         helper.setTo(to);
         helper.setSubject("hello");
-        helper.setText(String.valueOf(subject));// `true` enables HTML
+        helper.setText(String.valueOf(otp));
         helper.setFrom(mailFrom);
 
         mailSender.send(message);
-        PasswordResetOtp res = new PasswordResetOtp(to , subject);
+        PasswordResetOtp res = new PasswordResetOtp(to , otp);
         otpRepository.save(res);
     }
 
@@ -128,8 +124,8 @@ public class UserService {
     }
 
     public int generateRandomFiveDigitNumber() {
-        Random random = new Random();
-        return 10000 + random.nextInt(90000); // Generates a number between 10000 and 99999
+        // SecureRandom, because java.util.Random's next values can be predicted
+        return 10000 + RANDOM.nextInt(90000); // 10000 to 99999
     }
 
 }
