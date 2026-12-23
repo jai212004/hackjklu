@@ -15,6 +15,7 @@ import org.apache.tika.exception.TikaException;
 import org.bouncycastle.math.ec.rfc8032.Ed25519;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.server.Session;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,6 +38,10 @@ public class UserService {
     public PasswordResetOtpRepository otpRepository;
     @Autowired
     private JavaMailSender mailSender;
+    @Value("${jwt.secret}")
+    private String jwtSecret;
+    @Value("${spring.mail.username}")
+    private String mailFrom;
 
     public UserService(ChatClient.Builder builder){
         this.client = builder.build();
@@ -93,14 +98,13 @@ public class UserService {
         header.put("type" , typeoftoken);
         header.put("algo" , algorithm);
         claims.put("name" , username);
-        String secret_key = "jaianmol09818182860579392892829182954044806";
         if (authenticate(username , password)){
             String jwt = Jwts.builder()
                     .setHeader(header)
                     .setClaims(claims)
                     .setIssuedAt(new Date())
                     .setExpiration(new Date(System.currentTimeMillis() + 60000))
-                    .signWith(SignatureAlgorithm.HS256 , secret_key)
+                    .signWith(SignatureAlgorithm.HS256 , jwtSecret)
                     .compact();
             return ResponseEntity.ok(jwt);
         }
@@ -164,7 +168,7 @@ public class UserService {
         helper.setTo(to);
         helper.setSubject("hello");
         helper.setText(String.valueOf(subject));// `true` enables HTML
-        helper.setFrom("jaianmol84@gmail.com");
+        helper.setFrom(mailFrom);
 
         mailSender.send(message);
         PasswordResetOtp res = new PasswordResetOtp(to , subject);

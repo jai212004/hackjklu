@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -30,13 +31,13 @@ import java.util.Scanner;
 @RestController
 @RequestMapping("/user")
 public class UserController {
-    private static final String SERPAPI_KEY = "YOUR_SERPAPI_KEY"; // 🔹 Replace with your actual API key
-
     private final UserService userService;
+    private final String serpApiKey;
 
     @Autowired
-    public UserController(UserService userService) {
+    public UserController(UserService userService, @Value("${serpapi.api-key}") String serpApiKey) {
         this.userService = userService;
+        this.serpApiKey = serpApiKey;
     }
 
     @GetMapping("/hello")
@@ -107,15 +108,13 @@ public class UserController {
     }
 
     public void getJobResults(String keyword, HttpServletResponse response) {
-        String serapi = "33a8c25563de9e1af2d7b40806080517894c201b851731bc7748c16bd511d082";
-
         try {
             // ✅ Encode keyword to handle spaces & special characters
             String encodedKeyword = URLEncoder.encode(keyword, StandardCharsets.UTF_8);
 
             // ✅ Construct API URL
             String apiUrl = "https://serpapi.com/search.json?engine=google_jobs&q="
-                    + encodedKeyword + "&api_key=" + serapi;
+                    + encodedKeyword + "&api_key=" + serpApiKey;
 
             // ✅ Make API Request
             HttpURLConnection connection = (HttpURLConnection) new URL(apiUrl).openConnection();
