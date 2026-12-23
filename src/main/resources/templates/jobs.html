@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Job Listings</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .job-container { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 15px; padding: 10px; }
+        .job-card { flex: 0 0 300px; border: 1px solid #ccc; padding: 15px; border-radius: 8px; box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.1); background-color: #f9f9f9; }
+        .job-card h3 a { text-decoration: none; color: #007BFF; }
+        .job-card h3 a:hover { text-decoration: underline; }
+        .navbar { background-color: #231834; padding: 15px; text-align: center; }
+        .navbar a { color: white; margin: 0 15px; text-decoration: none; font-size: 16px; }
+        .navbar a:hover { color: #FF6600; }
+    </style>
+</head>
+<body>
+<h1>Job Listings</h1>
+<div class="job-container">
+    <!-- th:each repeats this card once per job; th:text escapes the text, so
+         a job title can't inject HTML or scripts into the page -->
+    <div class="job-card" th:each="job : ${jobs}">
+        <h3><a th:href="${job.link}" target="_blank" th:text="${job.title}">Title</a></h3>
+        <p><strong>Company:</strong> <span th:text="${job.company}">Company</span></p>
+        <p><strong>Location:</strong> <span th:text="${job.location}">Location</span></p>
+    </div>
+    <p th:if="${#lists.isEmpty(jobs)}">No jobs found for this resume.</p>
+</div>
+</body>
+</html>
