@@ -34,9 +34,16 @@ public class UserController {
     }
 
     @PostMapping("/addUser")
-    public Boolean addUser(@RequestParam String username, @RequestParam String email, @RequestParam String DOB, @RequestParam String phone, @RequestParam String password) {
+    public void addUser(@RequestParam String username, @RequestParam String email, @RequestParam String DOB,
+                        @RequestParam String phone, @RequestParam String password,
+                        HttpServletResponse response) throws IOException {
         UserCred user = new UserCred(username, email, DOB, password , phone);
-        return userService.addUser(user);
+        if (userService.addUser(user)) {
+            response.sendRedirect("/login.html");
+        } else {
+            // Email or phone already registered: back to the form with a hint the page can read
+            response.sendRedirect("/register.html?error=exists");
+        }
     }
 
     @PostMapping("/validate")
@@ -48,6 +55,13 @@ public class UserController {
             response.addCookie(jwtService.createLoginCookie(token));
             try {
                 response.sendRedirect("/uploadresume.html");
+            } catch (IOException e) {
+                log.error("Request failed", e);
+            }
+        } else {
+            // Wrong username or password: back to login so the page can show its error message
+            try {
+                response.sendRedirect("/login.html?error=invalid");
             } catch (IOException e) {
                 log.error("Request failed", e);
             }
@@ -114,8 +128,7 @@ public class UserController {
             response.sendRedirect("/verifyOtp.html");  // Update URL as necessary
         } else {
             // Return an error message if the email is invalid
-            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);  // Set appropriate error status
-            response.getWriter().write("Email not valid");
+            response.sendRedirect("/resetPassword.html?error=notfound");
         }
     }
 }

@@ -91,5 +91,11 @@
 
 </script>
 
+<script>
+  // Show the form's hidden error message when the server sent us back with ?error=...
+  if (new URLSearchParams(window.location.search).has("error")) {
+    document.getElementById("errorMessage").style.display = "block";
+  }
+</script>
 </body>
 </html>

@@ -47,8 +47,7 @@ class LoginFlowTest {
                         .param("username", "jai").param("email", "jai@example.com")
                         .param("DOB", "2004-01-01").param("phone", "9999999999")
                         .param("password", "hunter22"))
-                .andExpect(status().isOk())
-                .andExpect(content().string("true"));
+                .andExpect(redirectedUrl("/login.html"));
 
         ArgumentCaptor<UserCred> saved = ArgumentCaptor.forClass(UserCred.class);
         verify(userRepository).save(saved.capture());
@@ -64,9 +63,9 @@ class LoginFlowTest {
                 passwordEncoder.encode("hunter22"), "9999999999");
         when(userRepository.findByUsernameIgnoreCase("jai")).thenReturn(List.of(user));
 
-        // wrong password: no cookie, no redirect (same as before)
+        // wrong password: no cookie, sent back to login with an error hint
         MvcResult bad = mvc.perform(post("/user/validate").param("username", "jai").param("password", "nope"))
-                .andExpect(status().isOk()).andReturn();
+                .andExpect(redirectedUrl("/login.html?error=invalid")).andReturn();
         assertNull(bad.getResponse().getCookie("jwt"));
 
         MvcResult ok = mvc.perform(post("/user/validate").param("username", "jai").param("password", "hunter22"))
