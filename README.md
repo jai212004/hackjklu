@@ -8,8 +8,8 @@ OTP sent by email.
 ## What you need
 
 - **Java 17 or newer** (`java -version`)
-- **MongoDB** running locally, or a MongoDB Atlas connection string
-- **Google Cloud project with Vertex AI enabled**, for Gemini
+- **MongoDB Atlas** connection string (a local MongoDB also works)
+- **Gemini API key** from Google AI Studio (https://aistudio.google.com/apikey)
 - **SerpAPI account** for the job search API key
 - **Gmail account with an App Password**, to send OTP emails
 
@@ -17,24 +17,11 @@ Maven is not needed: the project includes the Maven wrapper (`./mvnw`).
 
 ## Setup (macOS)
 
-1. Install and start MongoDB:
+1. In MongoDB Atlas, copy your cluster's connection string
+   (Connect > Drivers). Add your IP under Network Access so the app can
+   reach it.
 
-   ```bash
-   brew tap mongodb/brew
-   brew install mongodb-community
-   brew services start mongodb-community
-   ```
-
-2. Log in to Google Cloud so Gemini calls work. The project id and region
-   are in `src/main/resources/application.properties`
-   (`spring.ai.vertex.ai.gemini.project-id` and `.location`); change them to
-   your own project.
-
-   ```bash
-   gcloud auth application-default login
-   ```
-
-3. Create your `.env` file from the example and fill in real values:
+2. Create your `.env` file from the example and fill in real values:
 
    ```bash
    cp .env.example .env
@@ -43,26 +30,27 @@ Maven is not needed: the project includes the Maven wrapper (`./mvnw`).
 
    `.env` is in `.gitignore`. Never commit it.
 
-4. Load the variables into your terminal and start the app:
+3. Load the variables into your terminal and start the app:
 
    ```bash
    set -a; source .env; set +a
    ./mvnw spring-boot:run
    ```
 
-5. Open http://localhost:8080/login.html
+4. Open http://localhost:8080/login.html
 
 ## Environment variables
 
 | Variable | Required | What it is |
 |---|---|---|
+| `GEMINI_API_KEY` | yes | Your Gemini API key from https://aistudio.google.com/apikey |
+| `MONGODB_URI` | yes for Atlas | Your Atlas connection string. Without it the app uses `mongodb://localhost:27017/jaimade` |
 | `MAIL_PASSWORD` | yes | Gmail App Password for the sending account (Google Account > Security > App passwords) |
 | `SERPAPI_KEY` | yes | Your key from https://serpapi.com/manage-api-key |
 | `JWT_SECRET` | yes | Random string of at least 32 characters used to sign login tokens. The app refuses to start if it is shorter |
 | `MAIL_USERNAME` | no | Gmail address that sends OTP mails (default is the one in `application.properties`) |
 | `JWT_EXPIRATION_MINUTES` | no | How long a login lasts, default `60` |
 | `JWT_COOKIE_SECURE` | no | Default `true` (cookie only over HTTPS or localhost). Set `false` only if your browser drops the login cookie on plain `http://localhost` |
-| `MONGODB_URI` | no | Default `mongodb://localhost:27017/jaimade` |
 | `MAIL_DEBUG` | no | `true` prints the SMTP conversation to the console, default `false` |
 
 If a required variable is missing, Spring stops at startup with
